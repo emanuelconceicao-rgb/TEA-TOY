@@ -1,0 +1,41 @@
+name: tea_toy
+description: "A new Flutter project."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  emailjs: ^4.0.0
+  url_launcher: ^6.2.5
+  http: ^1.2.0
+  mobile_scanner: ^7.2.0
+
+  # Mantendo versões estáveis para evitar erros de compilação no Windows
+  pdf: ^3.10.10
+  printing: ^5.11.0
+  path_provider: ^2.1.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  # Necessário para gerar o ícone automaticamente
+  flutter_launcher_icons: ^0.13.1
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/images/ # <--- Mudei para a pasta inteira, é mais seguro
+
+# --- CONFIGURAÇÃO DO ÍCONE ---
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "assets/images/logo_app.png"
+  adaptive_icon_background: "#6750A4"
+  adaptive_icon_foreground: "assets/images/logo_app.png"

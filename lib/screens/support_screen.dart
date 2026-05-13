@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // Importação necessária para copiar o protocolo
+import 'package:flutter/services.dart'; 
+import 'package:cloud_firestore/cloud_firestore.dart'; 
 import '../services/email_service.dart';
 
 class SupportScreen extends StatefulWidget {
@@ -26,9 +27,9 @@ class _SupportScreenState extends State<SupportScreen> {
     return "CH${agora.millisecondsSinceEpoch}";
   }
 
-  // Lógica de Envio de E-mail
+  // Lógica de Envio de E-mail com Validação e Gravação no Banco
   void enviarChamado() async {
-    // Validação para evitar erro de endereço vazio
+    // 1. Validação básica de campos vazios
     if (nomeController.text.trim().isEmpty || 
         emailController.text.trim().isEmpty || 
         descricaoController.text.trim().isEmpty) {
@@ -39,10 +40,44 @@ class _SupportScreenState extends State<SupportScreen> {
     }
 
     setState(() => isLoading = true);
-    String protocolo = gerarProtocolo();
 
     try {
-      // 1. Enviar para o Suporte (Você)
+      // 2. VALIDAÇÃO DE SEGURANÇA: Verificar se o e-mail consta na coleção 'usuarios'
+      final queryEmail = await FirebaseFirestore.instance
+          .collection('usuarios') 
+          .where('email', isEqualTo: emailController.text.trim().toLowerCase())
+          .get();
+
+      if (queryEmail.docs.isEmpty) {
+        if (!mounted) return;
+        setState(() => isLoading = false);
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("E-mail não encontrado em nossa base de usuários."),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      // 3. GERAÇÃO DE PROTOCOLO E GRAVAÇÃO NO BANCO
+      String protocolo = gerarProtocolo();
+
+      // Salva o chamado no Firestore para consulta na tela de Status
+      await FirebaseFirestore.instance.collection('chamados').doc(protocolo).set({
+        'protocolo': protocolo,
+        'clienteNome': nomeController.text.trim(),
+        'clienteEmail': emailController.text.trim().toLowerCase(),
+        'produto': produtoController.text,
+        'idProduto': widget.idProduto,
+        'descricao': descricaoController.text.trim(),
+        'status': 1, // Status inicial: Em análise
+        'dataAbertura': FieldValue.serverTimestamp(),
+      });
+
+      // 4. ENVIO DOS E-MAILS
+      // Enviar para o Suporte
       await EmailService.enviarEmail(
         templateId: 'template_g9vj89q',
         toEmail: 'emanuel.n.conceicao@ba.estudante.senai.br',
@@ -56,7 +91,7 @@ class _SupportScreenState extends State<SupportScreen> {
             "Descrição: ${descricaoController.text}",
       );
 
-      // 2. Enviar para o Cliente (Confirmação)
+      // Enviar para o Cliente
       await EmailService.enviarEmail(
         templateId: 'template_g9vj89q',
         toEmail: emailController.text.trim(),
@@ -71,74 +106,79 @@ class _SupportScreenState extends State<SupportScreen> {
       if (!mounted) return;
       setState(() => isLoading = false);
 
-      // Feedback de Sucesso com Botão de Copiar
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-          title: const Row(
-            children: [
-              Icon(Icons.check_circle, color: Colors.green),
-              SizedBox(width: 10),
-              Text("Sucesso!"),
-            ],
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text("Chamado enviado, ${nomeController.text}!"),
-              const SizedBox(height: 15),
-              const Text("Seu protocolo:", style: TextStyle(fontWeight: FontWeight.bold)),
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        protocolo,
-                        style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.copy, size: 20, color: Color(0xFF6750A4)),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: protocolo));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text("Protocolo copiado!")),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const Text("Verifique sua caixa de entrada."),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context); // Fecha o dialog
-                Navigator.pop(context); // Volta para a tela anterior
-              },
-              child: const Text("OK", style: TextStyle(fontWeight: FontWeight.bold)),
-            )
-          ],
-        ),
-      );
+      // Feedback de Sucesso
+      _exibirDialogSucesso(protocolo);
+
     } catch (e) {
       if (!mounted) return;
       setState(() => isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text("Erro ao enviar chamado: $e")),
+        SnackBar(content: Text("Erro ao processar chamado: $e"), backgroundColor: Colors.red),
       );
     }
+  }
+
+  void _exibirDialogSucesso(String protocolo) {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+        title: const Row(
+          children: [
+            Icon(Icons.check_circle, color: Colors.green),
+            SizedBox(width: 10),
+            Text("Sucesso!"),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text("Chamado enviado, ${nomeController.text}!"),
+            const SizedBox(height: 15),
+            const Text("Seu protocolo:", style: TextStyle(fontWeight: FontWeight.bold)),
+            Container(
+              margin: const EdgeInsets.symmetric(vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey[200],
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      protocolo,
+                      style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.copy, size: 20, color: Color(0xFF6750A4)),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: protocolo));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text("Protocolo copiado!")),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const Text("Verifique sua caixa de entrada."),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context); 
+              Navigator.pop(context); 
+            },
+            child: const Text("OK", style: TextStyle(fontWeight: FontWeight.bold)),
+          )
+        ],
+      ),
+    );
   }
 
   @override
@@ -154,7 +194,6 @@ class _SupportScreenState extends State<SupportScreen> {
         padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            // Banner do Produto
             Container(
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
@@ -176,7 +215,6 @@ class _SupportScreenState extends State<SupportScreen> {
               ),
             ),
             const SizedBox(height: 25),
-            // Card do Formulário
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -222,7 +260,6 @@ class _SupportScreenState extends State<SupportScreen> {
               ),
             ),
             const SizedBox(height: 30),
-            // Botão de Envio
             SizedBox(
               width: double.infinity,
               height: 55,

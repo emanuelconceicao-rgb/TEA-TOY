@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart'; 
+import 'package:cloud_firestore/cloud_firestore.dart'; 
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -11,171 +13,165 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
 
   final nomeController = TextEditingController();
-  final usuarioController = TextEditingController(); // NOVO CONTROLLER
+  final usuarioController = TextEditingController(); 
   final emailController = TextEditingController();
   final senhaController = TextEditingController();
   final confirmarSenhaController = TextEditingController();
   final instituicaoController = TextEditingController();
 
-  void _cadastrar() {
+  bool _estaCarregando = false;
+  bool _obscureText = true;
+
+  // --- LÓGICA DE CADASTRO ---
+  void _cadastrar() async {
     if (_formKey.currentState!.validate()) {
+      
       if (senhaController.text != confirmarSenhaController.text) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("As senhas não coincidem")),
+          const SnackBar(content: Text("As senhas não coincidem"), backgroundColor: Colors.red),
         );
         return;
       }
 
-      // Sucesso
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Cadastro realizado!")),
-      );
-      Navigator.pop(context);
-    }
-  }
+      setState(() => _estaCarregando = true);
 
-  @override
-  void dispose() {
-    nomeController.dispose();
-    usuarioController.dispose(); // DISPOSE DO NOVO CONTROLLER
-    emailController.dispose();
-    senhaController.dispose();
-    confirmarSenhaController.dispose();
-    instituicaoController.dispose();
-    super.dispose();
+      try {
+        UserCredential userCredential = await FirebaseAuth.instance
+            .createUserWithEmailAndPassword(
+          email: emailController.text.trim(),
+          password: senhaController.text.trim(),
+        );
+
+        await FirebaseFirestore.instance
+            .collection('usuarios')
+            .doc(userCredential.user!.uid) 
+            .set({
+          'nome': nomeController.text.trim(),
+          'usuario': usuarioController.text.trim(),
+          'email': emailController.text.trim(),
+          'instituicao': instituicaoController.text.trim(),
+          'dataCriacao': FieldValue.serverTimestamp(),
+        });
+
+        if (!mounted) return;
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text("Cadastro realizado com sucesso!")),
+        );
+        
+        Navigator.pop(context);
+
+      } on FirebaseAuthException catch (e) {
+        String mensagem = "Erro ao cadastrar";
+        if (e.code == 'email-already-in-use') mensagem = "Este e-mail já está cadastrado";
+        if (e.code == 'weak-password') mensagem = "A senha é muito fraca";
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(mensagem), backgroundColor: Colors.red),
+        );
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text("Erro: $e"), backgroundColor: Colors.red),
+        );
+      } finally {
+        if (mounted) setState(() => _estaCarregando = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7941D),
+      backgroundColor: const Color(0xFFF7941D), // Fundo Laranja Padrão
       appBar: AppBar(
-        title: const Text("Cadastro"),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        leading: const BackButton(color: Colors.white),
+        title: const Text("CRIAR CONTA", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        centerTitle: true,
       ),
       body: Center(
         child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  const SizedBox(height: 20),
-                  Image.asset(
-                    "assets/images/logo.png",
-                    width: 150,
-                  ),
-                  const SizedBox(height: 30),
-                  const Text(
-                    "Criar Conta",
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 30),
+          padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 20),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                const Text(
+                  "Preencha os dados abaixo",
+                  style: TextStyle(color: Colors.white, fontSize: 16),
+                ),
+                const SizedBox(height: 30),
 
-                  // Campo Nome
-                  _campo(
-                    hint: "Nome Completo",
-                    controller: nomeController,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return "Informe seu nome";
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 15),
+                _buildTextField(
+                  hint: "Nome Completo",
+                  controller: nomeController,
+                  icon: Icons.person_outline,
+                  validator: (v) => v!.isEmpty ? "Preencha o nome" : null,
+                ),
+                const SizedBox(height: 15),
 
-                  // NOVO CAMPO: Nome de Usuário
-                  _campo(
-                    hint: "Nome de Usuário",
-                    controller: usuarioController,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return "Crie um nome de usuário";
-                      if (value.length < 3) return "Muito curto (mín. 3)";
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 15),
+                _buildTextField(
+                  hint: "Nome de Usuário",
+                  controller: usuarioController,
+                  icon: Icons.alternate_email,
+                  validator: (v) => v!.isEmpty ? "Preencha o usuário" : null,
+                ),
+                const SizedBox(height: 15),
 
-                  _campo(
-                    hint: "Email",
-                    controller: emailController,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return "Informe seu e-mail";
-                      if (!value.contains("@") || !value.contains(".")) {
-                        return "E-mail inválido";
-                      }
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 15),
+                _buildTextField(
+                  hint: "Instituição",
+                  controller: instituicaoController,
+                  icon: Icons.school_outlined,
+                  validator: (v) => v!.isEmpty ? "Preencha a instituição" : null,
+                ),
+                const SizedBox(height: 15),
 
-                  _campo(
-                    hint: "Instituição",
-                    controller: instituicaoController,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return "Informe a instituição";
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 15),
+                _buildTextField(
+                  hint: "E-mail",
+                  controller: emailController,
+                  icon: Icons.email_outlined,
+                  validator: (v) => !v!.contains("@") ? "E-mail inválido" : null,
+                ),
+                const SizedBox(height: 15),
 
-                  _campo(
-                    hint: "Senha",
-                    controller: senhaController,
-                    isSenha: true,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return "Crie uma senha";
-                      if (value.length < 6) return "Mínimo 6 caracteres";
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 15),
+                _buildTextField(
+                  hint: "Senha",
+                  controller: senhaController,
+                  icon: Icons.lock_outline,
+                  isSenha: true,
+                  validator: (v) => v!.length < 6 ? "Mínimo 6 caracteres" : null,
+                ),
+                const SizedBox(height: 15),
 
-                  _campo(
-                    hint: "Confirmar Senha",
-                    controller: confirmarSenhaController,
-                    isSenha: true,
-                    validator: (value) {
-                      if (value == null || value.isEmpty) return "Confirme a senha";
-                      if (value != senhaController.text) return "Senhas diferentes";
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 30),
+                _buildTextField(
+                  hint: "Confirmar Senha",
+                  controller: confirmarSenhaController,
+                  icon: Icons.lock_reset,
+                  isSenha: true,
+                  validator: (v) => v!.isEmpty ? "Confirme a senha" : null,
+                ),
+                
+                const SizedBox(height: 40),
 
-                  ElevatedButton(
-                    onPressed: _cadastrar,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 80,
-                        vertical: 15,
+                _estaCarregando 
+                ? const CircularProgressIndicator(color: Colors.white)
+                : SizedBox(
+                    width: 300,
+                    height: 55,
+                    child: ElevatedButton(
+                      onPressed: _cadastrar,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color.fromARGB(255, 0, 0, 0), // Botão Preto
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        elevation: 4,
                       ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    child: const Text(
-                      "Cadastrar",
-                      style: TextStyle(color: Colors.white),
+                      child: const Text("FINALIZAR CADASTRO", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                     ),
                   ),
-
-                  const SizedBox(height: 10),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text(
-                      "Já tenho conta",
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                ],
-              ),
+                const SizedBox(height: 20),
+              ],
             ),
           ),
         ),
@@ -183,20 +179,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
-  Widget _campo({
+  // O SEU WIDGET PADRONIZADO
+  Widget _buildTextField({
     required String hint,
     required TextEditingController controller,
+    required IconData icon,
     required String? Function(String?) validator,
     bool isSenha = false,
   }) {
     return SizedBox(
-      width: 280,
+      width: 300,
       child: TextFormField(
         controller: controller,
-        obscureText: isSenha,
+        obscureText: isSenha ? _obscureText : false,
         validator: validator,
+        style: const TextStyle(color: Colors.black),
         decoration: InputDecoration(
           hintText: hint,
+          prefixIcon: Icon(icon, color: Colors.black54),
+          suffixIcon: isSenha
+              ? IconButton(
+                  icon: Icon(
+                    _obscureText ? Icons.visibility_off : Icons.visibility,
+                    color: Colors.black54,
+                  ),
+                  onPressed: () => setState(() => _obscureText = !_obscureText),
+                )
+              : null,
           filled: true,
           fillColor: const Color(0xFFD9D9D9),
           errorStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
@@ -204,13 +213,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             borderRadius: BorderRadius.circular(20),
             borderSide: BorderSide.none,
           ),
-          errorBorder: OutlineInputBorder(
+          focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(20),
-            borderSide: const BorderSide(color: Colors.red, width: 2),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(20),
-            borderSide: const BorderSide(color: Colors.red, width: 2.5),
+            borderSide: const BorderSide(color: Colors.black, width: 1),
           ),
         ),
       ),

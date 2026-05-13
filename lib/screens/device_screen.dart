@@ -25,13 +25,12 @@ class _DeviceScreenState extends State<DeviceScreen> {
     dispositivos = List.from(widget.dispositivosConectados); 
   }
 
-  // Pop-up corrigido usando os parâmetros nativos 'icon' e 'title'
+  // Pop-up para quando o usuário esquece de selecionar o aluno
   void _mostrarErroSelecao() {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        // O parâmetro icon centraliza o ícone acima do título automaticamente
         icon: const Icon(Icons.person_off, color: Colors.red, size: 40),
         title: const Text(
           "Aluno não selecionado",
@@ -42,7 +41,7 @@ class _DeviceScreenState extends State<DeviceScreen> {
           textAlign: TextAlign.center,
         ),
         actions: [
-          Center( // Centraliza o botão para manter a estética simétrica
+          Center( 
             child: TextButton(
               onPressed: () => Navigator.pop(context),
               child: const Text(
@@ -139,10 +138,14 @@ class _DeviceScreenState extends State<DeviceScreen> {
                         if (alunoSelecionado == null) {
                           _mostrarErroSelecao();
                         } else {
+                          // CORREÇÃO AQUI: Passando código e nome do aluno
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => CategoryScreen(codigo: dispositivos[index]),
+                              builder: (context) => CategoryScreen(
+                                codigo: dispositivos[index],
+                                nomeAluno: alunoSelecionado!, // Nome passado via parâmetro
+                              ),
                             ),
                           );
                         }

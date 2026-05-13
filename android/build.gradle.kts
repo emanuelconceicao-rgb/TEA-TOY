@@ -1,3 +1,12 @@
+// Versão limpa: Deixando o Flutter decidir as versões compatíveis
+plugins {
+    id("com.android.application") apply false
+    id("com.android.library") apply false
+    id("org.jetbrains.kotlin.android") apply false
+    id("com.google.gms.google-services") apply false 
+}
+// O resto do arquivo permanece como está...
+
 allprojects {
     repositories {
         google()
@@ -15,6 +24,7 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 }
+
 subprojects {
     project.evaluationDependsOn(":app")
 }

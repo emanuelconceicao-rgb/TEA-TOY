@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Import necessário
 import 'register_student_screen.dart';
 import 'home_screen.dart';
 
@@ -10,13 +12,13 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Lista que guardará os alunos cadastrados durante o uso do app
-  List<String> listaAlunosGlobal = ["João Silva", "Maria Oliveira"];
+  // Pegando o UID do usuário logado uma vez para facilitar
+  final String? uid = FirebaseAuth.instance.currentUser?.uid;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF7941D), // Mantendo o padrão laranja
+      backgroundColor: const Color(0xFFF7941D),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -31,34 +33,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: Column(
           children: [
             const SizedBox(height: 20),
-            // Logo Centralizada
-            Center(
-              child: Image.asset("assets/images/logo.png", width: 220),
-            ),
+            Center(child: Image.asset("assets/images/logo.png", width: 220)),
             const SizedBox(height: 40),
             
             const Text(
               "O que deseja fazer hoje?",
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.white, // Texto em branco para contrastar com o laranja
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
             ),
             const SizedBox(height: 30),
 
-            // BOTÃO CONECTAR BRINQUEDO (Padrão Visual da CategoryScreen)
             _itemMenu(
               context,
               texto: "Conectar Brinquedo",
               subtitulo: "Sincronizar com TEA-TOY",
               icon: Icons.sensors,
               corIcone: Colors.green,
-              onPressed: () {
+              onPressed: () async {
+                // BUSCANDO APENAS OS ALUNOS DESTE USUÁRIO LOGADO
+                var snapshot = await FirebaseFirestore.instance
+                    .collection('alunos')
+                    .where('userId', isEqualTo: uid) // FILTRO DE SEGURANÇA
+                    .get();
+
+                List<String> nomesAlunos = snapshot.docs.map((doc) => doc['nome'].toString()).toList();
+
+                if (!mounted) return;
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => HomeScreen(alunosIniciais: listaAlunosGlobal),
+                    builder: (_) => HomeScreen(alunosIniciais: nomesAlunos),
                   ),
                 );
               },
@@ -66,27 +69,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             const SizedBox(height: 15),
 
-            // BOTÃO CADASTRAR ALUNO
             _itemMenu(
               context,
               texto: "Cadastrar Aluno",
               subtitulo: "Adicionar nova criança",
               icon: Icons.person_add_alt_1,
               corIcone: Colors.blue,
-              onPressed: () async {
-                final String? novoNome = await Navigator.push(
+              onPressed: () {
+                Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const RegisterStudentScreen()),
                 );
-
-                if (novoNome != null && novoNome.isNotEmpty) {
-                  setState(() {
-                    listaAlunosGlobal.add(novoNome);
-                  });
-                }
               },
             ),
             
+            const SizedBox(height: 30),
+
+            // STREAMBUILDER COM FILTRO POR USUÁRIO
+            StreamBuilder<QuerySnapshot>(
+              stream: FirebaseFirestore.instance
+                  .collection('alunos')
+                  .where('userId', isEqualTo: uid) // MOSTRA APENAS A CONTAGEM DESTE USUÁRIO
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData) return const SizedBox();
+                int total = snapshot.data!.docs.length;
+                return Text(
+                  "Total de alunos cadastrados: $total",
+                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+                );
+              },
+            ),
+
             const SizedBox(height: 40),
           ],
         ),
@@ -94,7 +108,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // Widget de botão estilizado conforme o padrão das categorias
   Widget _itemMenu(BuildContext context, 
       {required String texto, 
       required String subtitulo,
@@ -109,13 +122,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF6750A4),
-          elevation: 4,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          elevation: 4,
         ),
         child: Row(
           children: [
-            // Círculo com o ícone
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -125,27 +136,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Icon(icon, size: 30, color: const Color(0xFF6750A4)),
             ),
             const SizedBox(width: 20),
-            // Textos
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    texto,
-                    style: const TextStyle(
-                      fontSize: 18, 
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF333333),
-                    ),
-                  ),
-                  Text(
-                    subtitulo,
-                    style: TextStyle(
-                      fontSize: 14, 
-                      color: Colors.grey[600],
-                    ),
-                  ),
+                  Text(texto, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF333333))),
+                  Text(subtitulo, style: TextStyle(fontSize: 14, color: Colors.grey[600])),
                 ],
               ),
             ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart'; // Import necessário para o Logout
 import 'device_screen.dart';
-import 'screen_scanner.dart'; 
+import 'screen_scanner.dart';
+import 'dashboard_screen.dart'; // Import para o botão de voltar funcionar
 
 class HomeScreen extends StatefulWidget {
   final List<String> alunosIniciais;
@@ -17,7 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Lista de códigos permitidos
   final List<String> codigosPermitidos = ["TEA-00001", "TEA-00002", "TEA-6779"];
 
-  // Função para exibir o Pop-up com a informação solicitada
+  // Função para exibir o Pop-up de erro
   void _mostrarErroCodigo(String codigoIncorreto) {
     showDialog(
       context: context,
@@ -88,7 +90,6 @@ class _HomeScreenState extends State<HomeScreen> {
         setState(() => _controller.clear());
       }
     } else {
-      // Passa o texto digitado para aparecer na mensagem de erro
       _mostrarErroCodigo(input);
     }
   }
@@ -100,14 +101,27 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
+        // BOTÃO DE VOLTAR AJUSTADO
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            Navigator.pushAndRemoveUntil(
+              context,
+              MaterialPageRoute(builder: (context) => const DashboardScreen()),
+              (route) => false,
+            );
+          },
         ),
+        // BOTÃO DE LOGOUT AJUSTADO
         actions: [
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: () {},
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut(); // Desloga do Firebase
+              if (!mounted) return;
+              // Volta para a tela inicial (Login) limpando a memória
+              Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+            },
           ),
         ],
       ),
@@ -128,7 +142,6 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 40),
 
-              // Card Arredondado Translúcido
               Container(
                 width: 320,
                 padding: const EdgeInsets.all(30),

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "875812758237",
+    "project_id": "tea-toy",
+    "storage_bucket": "tea-toy.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:875812758237:android:ac4706b63f0eac0b073134",
+        "android_client_info": {
+          "package_name": "com.example.tea_toy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBCpHpd0HXKrgg_w3en4yKSY_KtAErHPJA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

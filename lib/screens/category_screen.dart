@@ -6,7 +6,13 @@ import 'package:printing/printing.dart';
 
 class CategoryScreen extends StatefulWidget {
   final String codigo;
-  const CategoryScreen({super.key, required this.codigo});
+  final String nomeAluno; // NOVO CAMPO
+
+  const CategoryScreen({
+    super.key, 
+    required this.codigo, 
+    required this.nomeAluno, // REQUERIDO NO CONSTRUTOR
+  });
 
   @override
   State<CategoryScreen> createState() => _CategoryScreenState();
@@ -31,6 +37,8 @@ class _CategoryScreenState extends State<CategoryScreen> {
                     style: pw.TextStyle(fontSize: 22, fontWeight: pw.FontWeight.bold)),
               ),
               pw.SizedBox(height: 10),
+              // ADICIONADO NOME DO ALUNO NO PDF
+              pw.Text("Aluno(a): ${widget.nomeAluno.toUpperCase()}", style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
               pw.Text("Identificacao do Dispositivo: ${widget.codigo}"),
               pw.Text("Data da Sessao: ${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}"),
               pw.Divider(),
@@ -45,7 +53,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
               pw.Text("DETALHAMENTO DE RESPOSTA (TEMPO):"),
               pw.SizedBox(height: 10),
 
-              // Tabela de Dados
               pw.TableHelper.fromTextArray(
                 headers: ['Interacao', 'Vogal Selecionada', 'Tempo de Resposta (s)'],
                 data: interacoes.asMap().entries.map((entry) {
@@ -71,10 +78,9 @@ class _CategoryScreenState extends State<CategoryScreen> {
       ),
     );
 
-    // Abre a tela de visualização/impressão/salvamento do sistema
     await Printing.layoutPdf(
       onLayout: (PdfPageFormat format) async => pdf.save(),
-      name: 'Relatorio_TEA_${widget.codigo}.pdf',
+      name: 'Relatorio_${widget.nomeAluno}_${widget.codigo}.pdf',
     );
   }
 
@@ -83,7 +89,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
     final List<String> vogais = ['A', 'E', 'I', 'O', 'U'];
     final Random random = Random();
 
-    // 1. Gerar 20 interações fictícias
     List<Map<String, dynamic>> interacoes = List.generate(20, (index) {
       return {
         "vogal": vogais[random.nextInt(vogais.length)],
@@ -91,7 +96,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
       };
     });
 
-    // 2. Cálculo de Frequência
     Map<String, int> frequencia = {};
     for (var v in vogais) {
       frequencia[v] = interacoes.where((i) => i['vogal'] == v).length;
@@ -103,7 +107,6 @@ class _CategoryScreenState extends State<CategoryScreen> {
     String maisApertada = ordenado.first.key;
     String menosApertada = ordenado.last.key;
 
-    // 3. Exibir Diálogo com opção de PDF Real
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -119,7 +122,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   children: [
                     CircularProgressIndicator(color: Color(0xFF6750A4)),
                     SizedBox(height: 20),
-                    Text("Processando métricas comportamentais...", textAlign: TextAlign.center),
+                    Text("Analisando comportamento do aluno...", textAlign: TextAlign.center),
                   ],
                 ),
               );
@@ -127,7 +130,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
 
             return AlertDialog(
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: const Text("Relatório Gerado"),
+              title: Text("Relatório: ${widget.nomeAluno}"), // NOME NO TÍTULO DO POPUP
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +138,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
                   Text("⭐ Hiperfoco sugerido: $maisApertada", style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
                   Text("⚠️ Resistência sugerida: $menosApertada", style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
                   const SizedBox(height: 15),
-                  const Text("O PDF detalhado com os tempos de resposta está pronto para download."),
+                  Text("O PDF detalhado de ${widget.nomeAluno} está pronto para download."),
                 ],
               ),
               actions: [
@@ -167,12 +170,13 @@ class _CategoryScreenState extends State<CategoryScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text("CATEGORIAS", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        title: const Text("SESSÃO DE JOGO", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(25),
         child: Column(
           children: [
+            // Banner informativo com Nome e Código
             Container(
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
@@ -180,13 +184,27 @@ class _CategoryScreenState extends State<CategoryScreen> {
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: Colors.white.withOpacity(0.3)),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+              child: Column(
                 children: [
-                  const Icon(Icons.toys, color: Colors.white),
-                  const SizedBox(width: 12),
-                  Text("Brinquedo: ${widget.codigo}", 
-                      style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                   Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.person, color: Colors.white),
+                      const SizedBox(width: 12),
+                      Text("Aluno: ${widget.nomeAluno}", 
+                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.toys, color: Colors.white, size: 16),
+                      const SizedBox(width: 8),
+                      Text("Dispositivo: ${widget.codigo}", 
+                          style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -206,7 +224,7 @@ class _CategoryScreenState extends State<CategoryScreen> {
               child: ElevatedButton.icon(
                 onPressed: () => _gerarRelatorioClinico(context),
                 icon: const Icon(Icons.picture_as_pdf, size: 30),
-                label: const Text("RELATÓRIO DE INTERAÇÃO", style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                label: const Text("FINALIZAR E GERAR RELATÓRIO", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF6750A4),
                   foregroundColor: Colors.white,

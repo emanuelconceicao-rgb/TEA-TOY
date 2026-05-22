@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart'; // Importante para inicializar
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart'; // Importação essencial para a Web funcionar
 import 'screens/login_screen.dart';
 
 void main() async {
   // 1. Garante que os plugins do Flutter estejam prontos antes do app começar
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Inicializa o Firebase (como fizemos o passo manual, ele buscará o google-services.json)
+  // 2. Inicializa o Firebase detectando automaticamente se é Web, Android ou iOS
   try {
-    await Firebase.initializeApp();
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform, // Essa é a linha mágica!
+    );
     print("Conexão com Firebase estabelecida com sucesso!");
   } catch (e) {
     print("Erro ao inicializar Firebase: $e");

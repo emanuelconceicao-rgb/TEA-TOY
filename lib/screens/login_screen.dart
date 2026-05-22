@@ -73,6 +73,97 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  // NOVA FUNÇÃO: Lógica para enviar o e-mail de redefinição de senha
+  void _recuperarSenha() {
+    final emailResetController = TextEditingController();
+
+    // Se o usuário já digitou algo com '@' no campo de login, preenche o popup automaticamente
+    if (loginController.text.contains('@')) {
+      emailResetController.text = loginController.text.trim();
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFFD9D9D9),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: const Text(
+            "Recuperar Senha",
+            style: TextStyle(fontWeight: FontWeight.bold, color: Colors.black),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                "Digite o seu e-mail cadastrado. Enviaremos um link para você redefinir sua senha.",
+                style: TextStyle(color: Colors.black87),
+              ),
+              const SizedBox(height: 15),
+              TextField(
+                controller: emailResetController,
+                keyboardType: TextInputType.emailAddress,
+                style: const TextStyle(color: Colors.black),
+                decoration: InputDecoration(
+                  hintText: "Seu e-mail",
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(15),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text("Cancelar", style: TextStyle(color: Colors.black54)),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.black,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              ),
+              onPressed: () async {
+                final email = emailResetController.text.trim();
+                if (email.isEmpty || !email.contains('@')) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text("Insira um e-mail válido"), backgroundColor: Colors.red),
+                  );
+                  return;
+                }
+
+                try {
+                  // Linha que faz a mágica com o Firebase
+                  await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+                  
+                  if (!mounted) return;
+                  Navigator.pop(context); // Fecha o modal
+                  
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text("E-mail enviado! Verifique sua caixa de entrada e spam."),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text("Erro ao enviar: ${e.toString()}"), backgroundColor: Colors.red),
+                  );
+                }
+              },
+              child: const Text("Enviar"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -106,7 +197,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   validator: (v) {
                     if (v == null || v.isEmpty) {
                       setState(() => _erroLogin = "Informe o login");
-                      return ""; // Retorno vazio para indicar erro sem texto interno
+                      return ""; 
                     }
                     return null;
                   },
@@ -130,7 +221,26 @@ class _LoginScreenState extends State<LoginScreen> {
                   },
                 ),
 
-                const SizedBox(height: 30),
+                // NOVO BOTÃO: "Esqueci minha senha" perfeitamente alinhado abaixo do campo
+                Container(
+                  width: 300,
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _recuperarSenha,
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    child: const Text(
+                      "Esqueci minha senha",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 15),
 
                 if (_carregando)
                   const CircularProgressIndicator(color: Colors.white)
@@ -229,7 +339,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   : null,
               filled: true,
               fillColor: const Color(0xFFD9D9D9),
-              // Esconde o erro interno (dentro do campo cinza)
               errorStyle: const TextStyle(height: 0, fontSize: 0),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(20),
@@ -246,14 +355,13 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        // Mostra o erro fora do campo se existir
         if (erroExterno != null)
           Padding(
             padding: const EdgeInsets.only(left: 15, top: 5),
             child: Text(
               erroExterno,
               style: const TextStyle(
-                color: Colors.black, // Estilo conforme sua imagem
+                color: Colors.black,
                 fontWeight: FontWeight.bold,
                 fontSize: 13,
               ),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart'; // Import necessário
+import 'package:firebase_auth/firebase_auth.dart';
 import 'register_student_screen.dart';
 import 'home_screen.dart';
+import 'manage_students_screen.dart'; // Importe a nova tela que vamos criar
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -12,7 +13,6 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  // Pegando o UID do usuário logado uma vez para facilitar
   final String? uid = FirebaseAuth.instance.currentUser?.uid;
 
   @override
@@ -27,6 +27,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
           "MENU PRINCIPAL",
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout, color: Color.fromARGB(255, 10, 10, 10)),
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+              if (!mounted) return;
+              Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 25),
@@ -42,17 +52,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 30),
 
+            // BOTÃO 1: CONECTAR
             _itemMenu(
               context,
               texto: "Conectar Brinquedo",
               subtitulo: "Sincronizar com TEA-TOY",
               icon: Icons.sensors,
-              corIcone: Colors.green,
               onPressed: () async {
-                // BUSCANDO APENAS OS ALUNOS DESTE USUÁRIO LOGADO
                 var snapshot = await FirebaseFirestore.instance
                     .collection('alunos')
-                    .where('userId', isEqualTo: uid) // FILTRO DE SEGURANÇA
+                    .where('userId', isEqualTo: uid)
                     .get();
 
                 List<String> nomesAlunos = snapshot.docs.map((doc) => doc['nome'].toString()).toList();
@@ -60,21 +69,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 if (!mounted) return;
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (_) => HomeScreen(alunosIniciais: nomesAlunos),
-                  ),
+                  MaterialPageRoute(builder: (_) => HomeScreen(alunosIniciais: nomesAlunos)),
                 );
               },
             ),
 
             const SizedBox(height: 15),
 
+            // BOTÃO 2: CADASTRAR
             _itemMenu(
               context,
               texto: "Cadastrar Aluno",
               subtitulo: "Adicionar nova criança",
               icon: Icons.person_add_alt_1,
-              corIcone: Colors.blue,
               onPressed: () {
                 Navigator.push(
                   context,
@@ -83,20 +90,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
               },
             ),
             
-            const SizedBox(height: 30),
+            const SizedBox(height: 15),
 
-            // STREAMBUILDER COM FILTRO POR USUÁRIO
-            StreamBuilder<QuerySnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('alunos')
-                  .where('userId', isEqualTo: uid) // MOSTRA APENAS A CONTAGEM DESTE USUÁRIO
-                  .snapshots(),
-              builder: (context, snapshot) {
-                if (!snapshot.hasData) return const SizedBox();
-                int total = snapshot.data!.docs.length;
-                return Text(
-                  "Total de alunos cadastrados: $total",
-                  style: const TextStyle(color: Colors.white70, fontSize: 14),
+            // NOVO BOTÃO 3: GERENCIAR ALUNOS (Transformamos a lista nisso)
+            _itemMenu(
+              context,
+              texto: "Gerenciar Alunos",
+              subtitulo: "Visualizar e remover cadastros",
+              icon: Icons.assignment_ind,
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ManageStudentsScreen()),
                 );
               },
             ),
@@ -112,7 +117,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
       {required String texto, 
       required String subtitulo,
       required IconData icon, 
-      required Color corIcone,
       required VoidCallback onPressed}) {
     return SizedBox(
       width: double.infinity,

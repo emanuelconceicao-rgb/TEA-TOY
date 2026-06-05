@@ -12,7 +12,7 @@ const String serverPath = "http://192.168.0.16:3000/api";
 
 // --- HARDWARE ---
 const int pinosLeds[] = {18, 19, 21, 22, 23};    // 5 LEDs
-const int pinosBotoes[] = {13, 12, 14, 27, 26};  // 5 Botões
+const int pinosBotoes[] = {14,26,27,13,12};  // 5 Botões
 bool estadoAnteriorBotoes[] = {HIGH, HIGH, HIGH, HIGH, HIGH};
 
 String tela ="nada";
@@ -21,6 +21,7 @@ unsigned long ultimaAtualizacao = 0;
 
 void setup() {
   Serial.begin(115200);
+  Serial2.begin(115200, SERIAL_8N1, 16, 17);
 
   // Inicializa 5 LEDs e 5 Botões
   for (int i = 0; i < 5; i++) {
@@ -88,6 +89,12 @@ void enviarInteracao(int idBotao) {
 }
 
 void processarEscolha(int botao) {
+  String uartMsg =
+    temaAtual + "|" +
+    String(botao) + "|" +
+    tela;
+
+Serial2.println(uartMsg);
   temaAtual.trim();
   String temaLog = temaAtual;
   temaLog.toLowerCase();
@@ -97,27 +104,27 @@ void processarEscolha(int botao) {
   
   // Lógica de Feedback baseada no Tema (Expandida para 5 botões)
   if (temaLog == "animais") {
-    const char* animais[] = {"LEÃO 🦁", "MACACO 🐒", "ELEFANTE 🐘", "GATINHO 🐱", "CACHORRO 🐶"};
+    const char* animais[] = {"LEÃO", "MACACO", "ELEFANTE", "GATINHO", "CACHORRO"};
     Serial.println("TELA: " + String(animais[botao-1]));
     tela=animais[botao-1];
   } 
   else if (temaLog == "cores") {
-    const char* cores[] = {"VERMELHO 🔴", "AZUL 🔵", "VERDE 🟢", "AMARELO 🟡", "ROXO 🟣"};
+    const char* cores[] = {"VERMELHO", "AZUL", "VERDE", "AMARELO", "ROXO"};
     Serial.println("TELA: " + String(cores[botao-1]));
     tela=cores[botao-1];
   }
   else if (temaLog == "vogais") {
-    const char* vogais[] = {"A 🔴", "I 🔵", "O 🟢", "E 🟡", "U 🟣"};
+    const char* vogais[] = {"A", "E", "I", "O", "U"};
     Serial.println("TELA: " + String(vogais[botao-1]));
     tela=vogais[botao-1];
   }
   else if (temaLog == "numeros") {
-    const char* numeros[] = {"1 🔴", "3 🔵", "4 🟢", "2 🟡", "5 🟣"};
+    const char* numeros[] = {"1", "2", "3", "4", "5"};
     Serial.println("TELA: " + String(numeros[botao-1]));
     tela=numeros[botao-1];
   }
   else if (temaLog == "profissao") {
-    const char* profissao[] = {"MEDICO 🔴", "BOMBEIRO 🔵", "POLICIAL 🟢", "PROFESSOR 🟡", "GARI 🟣"};
+    const char* profissao[] = {"MEDICO", "BOMBEIRO", "POLICIAL", "PROFESSOR", "GARI"};
     Serial.println("TELA: " + String(profissao[botao-1]));
     tela=profissao[botao-1];
   }

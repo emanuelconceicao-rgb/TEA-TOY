@@ -1,4 +1,5 @@
 #include <WiFi.h>
+
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 
@@ -11,8 +12,9 @@ const char* password = "rcd6gbdp";
 const String serverPath = "http://192.168.0.16:3000/api"; 
 
 // --- HARDWARE ---
-const int pinosLeds[] = {18, 19, 21, 22, 23};    // 5 LEDs
-const int pinosBotoes[] = {14,26,27,13,12};  // 5 Botões
+const int pinosLeds[] = {22,	18,	23,	21,	19};    // 5 LEDs
+//14,26,27,13,12
+const int pinosBotoes[] = {27,4,14,	26,	15};  // 5 Botões
 bool estadoAnteriorBotoes[] = {HIGH, HIGH, HIGH, HIGH, HIGH};
 
 String tela ="nada";
@@ -39,6 +41,7 @@ void setup() {
   if(WiFi.status()==WL_CONNECTED){
   Serial.println("\nESP32 Conectado!");
   atualizarTema();
+  Serial2.println("TEMA|"+temaAtual);
   }else{
     Serial.println("\nWIFI nao encontrado. Modo offiline ativo, tema cores: ");
     temaAtual = "cores";
@@ -47,17 +50,52 @@ void setup() {
 
 void atualizarTema() {
   if (WiFi.status() == WL_CONNECTED) {
+
     HTTPClient http;
-    http.begin(serverPath + "/config"); 
-    
+    http.begin(serverPath + "/config");
+
     int httpCode = http.GET();
+
     if (httpCode > 0) {
+
       StaticJsonDocument<200> doc;
       String payload = http.getString();
-      deserializeJson(doc, payload);
-      temaAtual = doc["tema_atual"].as<String>();
-      Serial.println("TEMA SINCRONIZADO: " + temaAtual);
+
+      if (deserializeJson(doc, payload) == DeserializationError::Ok) {
+
+        String temaNovo = doc["tema_atual"].as<String>();
+
+        temaNovo.trim();
+        temaNovo.toLowerCase();
+
+        String temaAntigo = temaAtual;
+        temaAntigo.trim();
+        temaAntigo.toLowerCase();
+
+        if (temaNovo != temaAntigo) {
+
+          temaAtual = temaNovo;
+
+          Serial.println();
+          Serial.println("================================");
+          Serial.println("NOVO TEMA RECEBIDO DA API");
+          Serial.println("Tema: " + temaAtual);
+          Serial.println("================================");
+
+          // Envia imediatamente para a tela
+          Serial2.println("TEMA|" + temaAtual);
+
+          Serial.println("UART -> TEMA|" + temaAtual);
+        }
+      }
+      else {
+        Serial.println("Erro ao interpretar JSON da API");
+      }
     }
+    else {
+      Serial.printf("Erro HTTP: %d\n", httpCode);
+    }
+
     http.end();
   }
 }
@@ -104,7 +142,7 @@ Serial2.println(uartMsg);
   
   // Lógica de Feedback baseada no Tema (Expandida para 5 botões)
   if (temaLog == "animais") {
-    const char* animais[] = {"LEÃO", "MACACO", "ELEFANTE", "GATINHO", "CACHORRO"};
+    const char* animais[] = {"ABELHA", "ELEFANTE", "IGUANA", "ONÇA", "URSO"};
     Serial.println("TELA: " + String(animais[botao-1]));
     tela=animais[botao-1];
   } 

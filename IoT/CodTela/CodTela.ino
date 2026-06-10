@@ -1,4 +1,15 @@
 #include <PINS_JC4827W543.h>
+#include "imagens/Abelha.h"
+#include "imagens/bombeiro.h"
+#include "imagens/Elefante.h"
+#include "imagens/Gari.h"
+#include "imagens/Iguana.h"
+#include "imagens/Medico.h"
+#include "imagens/Onca.h"
+#include "imagens/Policial.h"
+#include "imagens/Professor.h"
+#include "imagens/Urso.h"
+
 
 #define RXD2 18
 #define TXD2 17
@@ -9,11 +20,11 @@ String temaAtual = "ANIMAIS";
 int botaoAtual = 1;
 
 const char* animais[5] = {
-  "LEAO",
-  "MACACO",
+  "ABELHA",
   "ELEFANTE",
-  "GATO",
-  "CACHORRO"
+  "IGUANA",
+  "ONCA",
+  "URSO"
 };
 
 const char* cores[5] = {
@@ -47,7 +58,106 @@ const char* vogais[5] = {
   "O",
   "U"
 };
+void desenharEmojiAnimal(int indice, int x, int y)
+{
+  switch(indice)
+  {
+    case 0:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Abelha,
+          64,
+          64);
+      break;
 
+    case 1:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Elefante,
+          64,
+          64);
+      break;
+
+    case 2:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Iguana,
+          64,
+          64);
+      break;
+
+    case 3:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Onca,
+          64,
+          64);
+      break;
+
+    case 4:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Urso,
+          64,
+          64);
+      break;
+  }
+}
+void desenharEmojiProfissao(int indice, int x, int y)
+{
+  switch(indice)
+  {
+    case 0:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_medico,
+          64,
+          64);
+      break;
+
+    case 1:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_bombeiro,
+          64,
+          64);
+      break;
+
+    case 2:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Policial,
+          64,
+          64);
+      break;
+
+    case 3:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Professor,
+          64,
+          64);
+      break;
+
+    case 4:
+      gfx->draw16bitRGBBitmap(
+          x,
+          y,
+          image_data_Gari,
+          64,
+          64);
+      break;
+  }
+}
 void textoBold(const String& txt, int x, int y)
 {
   gfx->setCursor(x, y);
@@ -187,17 +297,58 @@ void desenharOpcoes()
               ? RGB565_YELLOW
               : RGB565_WHITE;
     }
-
-    gfx->fillRoundRect(
-        x + 2,
-        50,
-        largura - 4,
-        220,
-        14,
-        fundo);
+    int posX = x + 2;
+    int posY = 50;
+    int larguraCard = largura - 4;
+    int alturaCard = 220;
 
     if (selecionado)
+{
+    posX -= 2;
+    posY -= 5;
+    larguraCard += 4;
+    alturaCard += 10;
+}
+    
+
+    gfx->fillRoundRect(
+        posX,
+        posY,
+        larguraCard,
+        alturaCard,
+        14,
+        fundo);
+      if (temaAtual == "ANIMAIS")
+        {
+          desenharEmojiAnimal(
+          i,
+          x + 16,
+          60);
+        }
+        if (temaAtual == "PROFISSAO")
+        {
+          desenharEmojiProfissao(
+          i,
+          x + 16,
+          60);
+        }
+    if (selecionado)
     {
+      gfx->drawRoundRect(
+          x-3,
+          45,
+          largura+3,
+          230,
+          14,
+          RGB565_RED);
+      gfx->drawRoundRect(
+          x-1,
+          46,
+          largura+1,
+          228,
+          14,
+          RGB565_RED);
+
       gfx->drawRoundRect(
           x,
           47,
@@ -209,7 +360,7 @@ void desenharOpcoes()
       gfx->drawRoundRect(
           x + 1,
           48,
-          largura - 2,
+          largura - 3,
           224,
           14,
           RGB565_WHITE);
@@ -217,7 +368,7 @@ void desenharOpcoes()
       gfx->drawRoundRect(
           x + 2,
           49,
-          largura - 4,
+          largura - 5,
           222,
           14,
           RGB565_WHITE);
@@ -237,14 +388,14 @@ void desenharOpcoes()
     textoBold(
         nome,
         x + 5,
-        110);
+        145);
 
     gfx->setTextSize(5);
 
     textoBold(
         String(i + 1),
         x + 28,
-        195);
+        215);
   }
 }
 
@@ -259,6 +410,19 @@ void desenharTela()
 
 void processarMensagem(String msg)
 {
+  if (msg.startsWith("TEMA|"))
+{
+    temaAtual = msg.substring(5);
+    temaAtual.trim();
+    temaAtual.toUpperCase();
+
+    botaoAtual = 1;
+
+    desenharTela();
+
+    return;
+}
+
   msg.trim();
 
   int p1 = msg.indexOf('|');
@@ -347,6 +511,7 @@ void setup()
       delay(100);
     }
   }
+
 
   telaInicial();
 }
